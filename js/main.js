@@ -511,27 +511,50 @@ require(['jquery'], function ($) {
 
 	// 首页天气模块初始化
 	var weatherFn = {
+		defaultWeather: {
+			temp: '--',
+			weather: '晴',
+			location: '未知',
+			air: '良'
+		},
 		init: function() {
-			this.loadWeather();
+			this.bind();
+		 this.loadWeather();
+		},
+		bind: function() {
+			var that = this;
+			$('.home-weather').click(function() {
+				window.open('https://quark.sm.cn/s?q=天气', '_blank');
+			});
 		},
 		loadWeather: function() {
 			var that = this;
-			$.ajax({
-				url: "https://bird.ioliu.cn/v2?url=https://ai.sm.cn/quark/1/api?format=json&method=weather",
-				type: "get",
-				dataType: "json",
-				success: function(res) {
-					var data = res.data;
-					that.render(data);
-					store.set("weatherData", data);
-				},
-				error: function() {
-					var cachedData = store.get("weatherData");
-					if(cachedData) {
-						that.render(cachedData);
+			try {
+				$.ajax({
+					url: "https://bird.ioliu.cn/v2?url=https://ai.sm.cn/quark/1/api?format=json&method=weather",
+					type: "get",
+					dataType: "json",
+					timeout: 8000,
+					success: function(res) {
+						if(res && res.data) {
+							that.render(res.data);
+							store.set("weatherData", res.data);
+						} else {
+							that.render(that.defaultWeather);
+						}
+					},
+					error: function() {
+						var cachedData = store.get("weatherData");
+						if(cachedData) {
+							that.render(cachedData);
+						} else {
+							that.render(that.defaultWeather);
+						}
 					}
-				}
-			});
+				});
+			} catch(e) {
+				that.render(that.defaultWeather);
+			}
 		},
 		render: function(data) {
 			var weatherIcons = {
@@ -550,10 +573,10 @@ require(['jquery'], function ($) {
 				'台风': '🌀'
 			};
 			var icon = weatherIcons[data.weather] || '🌤️';
+			$('.home-weather .weather-icon').text(icon);
 			$('.home-weather .weather-temp').text(data.temp + '°');
 			$('.home-weather .weather-desc').text(data.weather);
 			$('.home-weather .weather-location').text(data.location);
-			$('.home-weather .weather-icon').text(icon);
 		}
 	};
 	weatherFn.init();
@@ -561,6 +584,13 @@ require(['jquery'], function ($) {
 	// 首页新闻推荐模块初始化
 	var newsFn = {
 		currentNews: [],
+		defaultNews: [
+			{title: '欢迎使用夸克主页', url: 'https://quark.sm.cn'},
+			{title: '点击刷新获取最新资讯', url: 'https://quark.sm.cn'},
+			{title: '搜索框输入关键词搜索', url: 'https://quark.sm.cn'},
+			{title: '长按书签可编辑', url: 'https://quark.sm.cn'},
+			{title: '点击精选发现更多', url: 'https://quark.sm.cn'}
+		],
 		init: function() {
 			this.bind();
 			this.loadNews();
@@ -573,46 +603,65 @@ require(['jquery'], function ($) {
 			$('.home-news').on('click', '.news-item', function() {
 				var index = $(this).data('index');
 				var news = that.currentNews[index];
-				if(news && news.url) {
-					window.open(news.url, '_blank');
+				if(news) {
+					window.open(news.url || 'https://quark.sm.cn/s?q=' + encodeURIComponent(news.title), '_blank');
 				}
 			});
 		},
 		loadNews: function() {
 			var that = this;
-			$.ajax({
-				url: "https://bird.ioliu.cn/v2?url=https://ai.sm.cn/quark/1/api?format=json&method=newchosen",
-				type: "get",
-				dataType: "json",
-				success: function(res) {
-					var data = res.data;
-					for(var i = 0, l = data.length; i < l; i++) {
-						if(data[i].name === "热搜榜") {
-							that.render(data[i].value);
-							break;
+			$('.home-news .news-content').html('<div style="color:#999;text-align:center;padding:10px;">加载中...</div>');
+			try {
+				$.ajax({
+					url: "https://bird.ioliu.cn/v2?url=https://ai.sm.cn/quark/1/api?format=json&method=newchosen",
+					type: "get",
+					dataType: "json",
+					timeout: 8000,
+					success: function(res) {
+						if(res && res.data && res.data.length > 0) {
+							var newsData = null;
+							for(var i = 0, l = res.data.length; i < l; i++) {
+								if(res.data[i].name === "热搜榜" && res.data[i].value) {
+									newsData = res.data[i].value;
+									break;
+								}
+							}
+							if(newsData && newsData.length > 0) {
+								that.render(newsData);
+								store.set("cachedNews", newsData);
+							} else {
+								that.render(that.defaultNews);
+							}
+						} else {
+							that.render(that.defaultNews);
+						}
+					},
+					error: function() {
+						var cachedNews = store.get("cachedNews");
+						if(cachedNews && cachedNews.length > 0) {
+							that.render(cachedNews);
+						} else {
+							that.render(that.defaultNews);
 						}
 					}
-				},
-				error: function() {
-					var cachedNews = store.get("cachedNews");
-					if(cachedNews && cachedNews.length > 0) {
-						that.render(cachedNews);
-					} else {
-						$('.home-news .news-content').html('<div style="color:#999;text-align:center;">暂无新闻</div>');
-					}
-				}
-			});
+				});
+			} catch(e) {
+				that.render(that.defaultNews);
+			}
 		},
 		render: function(newsData) {
 			this.currentNews = newsData;
+			if(!newsData || newsData.length === 0) {
+				newsData = this.defaultNews;
+			}
 			var html = '';
 			var len = Math.min(newsData.length, 5);
 			for(var i = 0; i < len; i++) {
 				var isHot = i < 3;
-				html += '<div class="news-item" data-index="' + i + '"><div class="news-item-num ' + (isHot ? 'hot' : '') + '">' + (i + 1) + '</div><div class="news-item-title">' + newsData[i].title + '</div></div>';
+				var title = newsData[i].title || newsData[i];
+				html += '<div class="news-item" data-index="' + i + '"><div class="news-item-num ' + (isHot ? 'hot' : '') + '">' + (i + 1) + '</div><div class="news-item-title">' + title + '</div></div>';
 			}
 			$('.home-news .news-content').html(html);
-			store.set("cachedNews", newsData);
 		}
 	};
 	newsFn.init();
