@@ -461,7 +461,7 @@ require(['jquery'], function ($) {
 			var html = '';
 			var l = data.length;
 			for (var i = 0; i < l; i++) {
-				html += '<li>' + data[i] + '</li>';
+				html += '<li>' + data[i] + '<span class="delete-record">×</span></li>';
 			}
 			this.$ele.find('.content').html(html);
 			l ? $('.emptyHistory').show() : $('.emptyHistory').hide();
@@ -508,6 +508,216 @@ require(['jquery'], function ($) {
 	// 开始构建
 	var bookMark = new bookMarkFn($('.bookmark'), { data: store.get("bookMark") })
 	var searchHistory = new searchHistoryFn($('.history'), { data: store.get("history") });
+
+	// 首页天气模块初始化
+	var weatherFn = {
+		defaultWeather: {
+			temp: '--',
+			weather: '晴',
+			location: '未知',
+			air: '良'
+		},
+		init: function() {
+			this.bind();
+		 this.loadWeather();
+		},
+		bind: function() {
+			var that = this;
+			$('.home-weather').click(function() {
+				window.open('https://quark.sm.cn/s?q=天气', '_blank');
+			});
+		},
+		loadWeather: function() {
+			var that = this;
+			try {
+				$.ajax({
+					url: "https://bird.ioliu.cn/v2?url=https://ai.sm.cn/quark/1/api?format=json&method=weather",
+					type: "get",
+					dataType: "json",
+					timeout: 8000,
+					success: function(res) {
+						if(res && res.data) {
+							that.render(res.data);
+							store.set("weatherData", res.data);
+						} else {
+							that.render(that.defaultWeather);
+						}
+					},
+					error: function() {
+						var cachedData = store.get("weatherData");
+						if(cachedData) {
+							that.render(cachedData);
+						} else {
+							that.render(that.defaultWeather);
+						}
+					}
+				});
+			} catch(e) {
+				that.render(that.defaultWeather);
+			}
+		},
+		render: function(data) {
+			var weatherIcons = {
+				'晴': '☀️',
+				'多云': '⛅',
+				'阴': '☁️',
+				'小雨': '🌧️',
+				'中雨': '🌧️',
+				'大雨': '🌧️',
+				'雷阵雨': '⛈️',
+				'小雪': '🌨️',
+				'中雪': '🌨️',
+				'大雪': '❄️',
+				'雾': '🌫️',
+				'霾': '🌫️',
+				'台风': '🌀'
+			};
+			var icon = weatherIcons[data.weather] || '🌤️';
+			$('.home-weather .weather-icon').text(icon);
+			$('.home-weather .weather-temp').text(data.temp + '°');
+			$('.home-weather .weather-desc').text(data.weather);
+			$('.home-weather .weather-location').text(data.location);
+		}
+	};
+	weatherFn.init();
+
+	// 首页新闻推荐模块初始化
+	var newsFn = {
+		currentNews: [],
+		defaultNews: [
+			{title: '欢迎使用夸克主页', url: 'https://quark.sm.cn'},
+			{title: '点击刷新获取最新资讯', url: 'https://quark.sm.cn'},
+			{title: '搜索框输入关键词搜索', url: 'https://quark.sm.cn'},
+			{title: '长按书签可编辑', url: 'https://quark.sm.cn'},
+			{title: '点击精选发现更多', url: 'https://quark.sm.cn'}
+		],
+		init: function() {
+			this.bind();
+			this.loadNews();
+		},
+		bind: function() {
+			var that = this;
+			$('.home-news .refresh-btn').click(function() {
+				that.loadNews();
+			});
+			$('.home-news').on('click', '.news-item', function() {
+				var index = $(this).data('index');
+				var news = that.currentNews[index];
+				if(news) {
+					window.open(news.url || 'https://quark.sm.cn/s?q=' + encodeURIComponent(news.title), '_blank');
+				}
+			});
+		},
+		loadNews: function() {
+			var that = this;
+			$('.home-news .news-content').html('<div style="color:#999;text-align:center;padding:10px;">加载中...</div>');
+			try {
+				$.ajax({
+					url: "https://bird.ioliu.cn/v2?url=https://ai.sm.cn/quark/1/api?format=json&method=newchosen",
+					type: "get",
+					dataType: "json",
+					timeout: 8000,
+					success: function(res) {
+						if(res && res.data && res.data.length > 0) {
+							var newsData = null;
+							for(var i = 0, l = res.data.length; i < l; i++) {
+								if(res.data[i].name === "热搜榜" && res.data[i].value) {
+									newsData = res.data[i].value;
+									break;
+								}
+							}
+							if(newsData && newsData.length > 0) {
+								that.render(newsData);
+								store.set("cachedNews", newsData);
+							} else {
+								that.render(that.defaultNews);
+							}
+						} else {
+							that.render(that.defaultNews);
+						}
+					},
+					error: function() {
+						var cachedNews = store.get("cachedNews");
+						if(cachedNews && cachedNews.length > 0) {
+							that.render(cachedNews);
+						} else {
+							that.render(that.defaultNews);
+						}
+					}
+				});
+			} catch(e) {
+				that.render(that.defaultNews);
+			}
+		},
+		render: function(newsData) {
+			this.currentNews = newsData;
+			if(!newsData || newsData.length === 0) {
+				newsData = this.defaultNews;
+			}
+			var html = '';
+			var len = Math.min(newsData.length, 5);
+			for(var i = 0; i < len; i++) {
+				var isHot = i < 3;
+				var title = newsData[i].title || newsData[i];
+				html += '<div class="news-item" data-index="' + i + '"><div class="news-item-num ' + (isHot ? 'hot' : '') + '">' + (i + 1) + '</div><div class="news-item-title">' + title + '</div></div>';
+			}
+			$('.home-news .news-content').html(html);
+		}
+	};
+	newsFn.init();
+
+	// 精选页面收藏功能
+	var favoriteFn = {
+		favorites: store.get("favorites") || [],
+		save: function() {
+			store.set("favorites", this.favorites);
+		},
+		add: function(item) {
+			var exists = this.favorites.some(function(f) {
+				return f.url === item.url;
+			});
+			if(!exists) {
+				this.favorites.push(item);
+				this.save();
+			}
+		},
+		remove: function(url) {
+			this.favorites = this.favorites.filter(function(f) {
+				return f.url !== url;
+			});
+			this.save();
+		},
+		isFavorited: function(url) {
+			return this.favorites.some(function(f) {
+				return f.url === url;
+			});
+		}
+	};
+
+	// 搜索记录增强功能
+	var enhancedSearchHistoryFn = {
+		init: function() {
+			this.bind();
+		},
+		bind: function() {
+			var that = this;
+			$('.history').on('click', '.delete-record', function(e) {
+				e.stopPropagation();
+				var text = $(this).parent().text();
+				that.deleteRecord(text);
+			});
+		},
+		deleteRecord: function(text) {
+			var data = searchHistory.options.data;
+			var pos = data.indexOf(text);
+			if(pos !== -1) {
+				data.splice(pos, 1);
+				store.set("history", data);
+				searchHistory.load();
+			}
+		}
+	};
+	enhancedSearchHistoryFn.init();
 
 	/**
 	 * 更改地址栏URL参数
@@ -827,7 +1037,8 @@ require(['jquery'], function ($) {
 			tabHtml += "<li>" + i + "</li>";
 			contentHtml += '<li class="choice-li swiper-slide">';
 			for (var i = 0, l = n.length; i < l; i++) {
-				contentHtml += '<a href="http://' + n[i].url + '"><div><img src="img/choice/' + n[i].img + '.png" /><p>' + n[i].hl + '</p><p>' + n[i].shl + '</p></div></a>';
+				var isFav = favoriteFn.isFavorited(n[i].url);
+				contentHtml += '<a href="http://' + n[i].url + '" class="choice-item" data-url="' + n[i].url + '" data-name="' + n[i].hl + '" data-icon="img/choice/' + n[i].img + '.png"><div><img src="img/choice/' + n[i].img + '.png" /><p>' + n[i].hl + '</p><p>' + n[i].shl + '</p></div><div class="favorite-btn ' + (isFav ? 'favorited' : '') + '"></div></a>';
 			}
 			contentHtml += '</li>';
 		});
@@ -872,6 +1083,26 @@ require(['jquery'], function ($) {
 				$(".choice-ul").click(function (evt) {
 					if (evt.target.nodeName == "LI") {
 						swiper.slideTo($(evt.target).index());
+					}
+				});
+
+				// 绑定收藏按钮事件
+				$(".choice-li").on('click', '.favorite-btn', function(evt) {
+					evt.stopPropagation();
+					evt.preventDefault();
+					var $this = $(this);
+					var $item = $this.closest('.choice-item');
+					var itemData = {
+						url: $item.data('url'),
+						name: $item.data('name'),
+						icon: $item.data('icon')
+					};
+					if($this.hasClass('favorited')) {
+						favoriteFn.remove(itemData.url);
+						$this.removeClass('favorited');
+					} else {
+						favoriteFn.add(itemData);
+						$this.addClass('favorited');
 					}
 				});
 			})
