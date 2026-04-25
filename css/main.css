@@ -980,3 +980,178 @@ body,html {
 .ghost{
 	opacity: .1 !important;
 }
+
+/* 首页天气模块 */
+.home-weather{
+	position: fixed;
+	top: 20px;
+	right: 15px;
+	display: flex;
+	align-items: center;
+	padding: 8px 12px;
+	background: rgba(255,255,255,0.85);
+	border-radius: 20px;
+	box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+	z-index: 10;
+}
+.home-weather .weather-icon{
+	width: 32px;
+	height: 32px;
+	background-size: cover;
+	margin-right: 8px;
+}
+.home-weather .weather-info{
+	display: flex;
+	flex-direction: column;
+}
+.home-weather .weather-temp{
+	font-size: 16px;
+	font-weight: bold;
+	color: var(--dark);
+	line-height: 1.2;
+}
+.home-weather .weather-desc{
+	font-size: 10px;
+	color: #666;
+}
+.home-weather .weather-location{
+	font-size: 10px;
+	color: #999;
+	margin-left: 8px;
+}
+
+/* 首页新闻推荐栏 */
+.home-news{
+	position: fixed;
+	bottom: 180px;
+	left: 15px;
+	right: 15px;
+	background: rgba(255,255,255,0.95);
+	border-radius: 12px;
+	padding: 12px 15px;
+	box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+	z-index: 10;
+	max-height: 120px;
+	overflow: hidden;
+}
+.home-news .news-header{
+	font-size: 12px;
+	font-weight: bold;
+	color: var(--dark);
+	margin-bottom: 8px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+.home-news .news-header .refresh-btn{
+	font-size: 10px;
+	color: #999;
+	cursor: pointer;
+	padding: 2px 8px;
+	background: #f5f5f5;
+	border-radius: 10px;
+	font-weight: normal;
+}
+.home-news .news-content{
+	font-size: 12px;
+	color: #555;
+	line-height: 1.6;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.home-news .news-item{
+	display: flex;
+	align-items: center;
+	margin-bottom: 4px;
+}
+.home-news .news-item:last-child{
+	margin-bottom: 0;
+}
+.home-news .news-item-num{
+	width: 16px;
+	height: 16px;
+	background: var(--red);
+	color: #fff;
+	border-radius: 4px;
+	text-align: center;
+	line-height: 16px;
+	font-size: 10px;
+	margin-right: 8px;
+	flex-shrink: 0;
+}
+.home-news .news-item-num.hot{
+	background: var(--orange);
+}
+.home-news .news-item-title{
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* 精选页面收藏按钮 */
+.choice-li{
+	position: relative;
+}
+.choice-li .favorite-btn{
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	width: 24px;
+	height: 24px;
+	background: rgba(255,255,255,0.9);
+	border-radius: 50%;
+	z-index: 5;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+.choice-li .favorite-btn::after{
+	content: "☆";
+	font-size: 14px;
+	color: var(--orange);
+}
+.choice-li .favorite-btn.favorited::after{
+	content: "★";
+	color: var(--orange);
+}
+
+/* 搜索记录相关样式 */
+.history-records{
+	display: flex;
+	flex-wrap: wrap;
+	margin-bottom: 10px;
+}
+.history-records li{
+	padding: 8px 12px;
+	margin: 5px;
+	background: #fff;
+	border-radius: 8px;
+	color: var(--dark);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	max-width: calc(50% - 10px);
+	font-weight: bold;
+	cursor: pointer;
+	position: relative;
+}
+.history-records li .delete-record{
+	position: absolute;
+	top: -6px;
+	right: -6px;
+	width: 16px;
+	height: 16px;
+	background: rgba(0,0,0,0.5);
+	color: #fff;
+	border-radius: 50%;
+	font-size: 10px;
+	line-height: 16px;
+	text-align: center;
+	display: none;
+}
+.history-records li:hover .delete-record{
+	display: block;
+}
